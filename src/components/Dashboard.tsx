@@ -61,7 +61,19 @@ export default function Dashboard() {
 
   const handleAnalyze = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedTemplateId) return;
+    if (!selectedTemplateId) {
+      setError('Pilih template terlebih dahulu!');
+      return;
+    }
+    if (!instructions.trim()) {
+      setError('Instruksi AI wajib diisi!');
+      return;
+    }
+    if (!rawFile && !rawJson.trim()) {
+      setError('Pilih file data mentah (CSV/XLSX) atau isi JSON mentah!');
+      return;
+    }
+
     setLoading(true);
     setError(null);
     setCurrentJob(null);
@@ -71,7 +83,7 @@ export default function Dashboard() {
     formData.append('instructions', instructions);
     if (rawFile) {
       formData.append('raw_file', rawFile);
-    } else if (rawJson) {
+    } else if (rawJson.trim()) {
       formData.append('raw_json', rawJson);
     }
 
@@ -112,7 +124,6 @@ export default function Dashboard() {
       <div className="space-y-6">
         <div className="bg-white p-6 rounded-xl shadow border">
           <h3 className="text-lg font-bold text-gray-900 mb-4">1. Upload Template Baru</h3>
-          {error && <p className="text-red-600 text-sm mb-3">{error}</p>}
           <form onSubmit={handleUploadTemplate} className="space-y-3">
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">Nama Template</label>
@@ -121,7 +132,7 @@ export default function Dashboard() {
                 required
                 value={newTemplateName}
                 onChange={(e) => setNewTemplateName(e.target.value)}
-                className="w-full px-3 py-2 border rounded-lg text-sm"
+                className="w-full px-3 py-2 border rounded-lg text-sm text-gray-900"
                 placeholder="Laporan Keuangan"
               />
             </div>
@@ -130,7 +141,7 @@ export default function Dashboard() {
               <select
                 value={newTemplateFormat}
                 onChange={(e) => setNewTemplateFormat(e.target.value as OutputFormat)}
-                className="w-full px-3 py-2 border rounded-lg text-sm bg-white"
+                className="w-full px-3 py-2 border rounded-lg text-sm bg-white text-gray-900"
               >
                 <option value="pdf">PDF (ReportLab)</option>
                 <option value="pptx">PPTX (PowerPoint)</option>
@@ -159,7 +170,7 @@ export default function Dashboard() {
         <div className="bg-white p-6 rounded-xl shadow border">
           <h3 className="text-lg font-bold text-gray-900 mb-4">Daftar Template</h3>
           {templates.length === 0 ? (
-            <p className="text-sm text-gray-500">Belum ada template.</p>
+            <p className="text-sm text-gray-500">Belum ada template. Upload dulu di atas.</p>
           ) : (
             <ul className="space-y-2">
               {templates.map((t) => (
@@ -183,21 +194,43 @@ export default function Dashboard() {
       <div className="md:col-span-2 space-y-6">
         <div className="bg-white p-6 rounded-xl shadow border">
           <h3 className="text-lg font-bold text-gray-900 mb-4">2. Buat Dokumen (Analyze & Generate)</h3>
+          
+          {error && (
+            <div className="mb-4 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm">
+              {error}
+            </div>
+          )}
+
           <form onSubmit={handleAnalyze} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Pilih Template yang Akan Dipakai</label>
+              <select
+                value={selectedTemplateId}
+                onChange={(e) => setSelectedTemplateId(e.target.value)}
+                className="w-full px-3 py-2 border rounded-lg text-sm bg-white text-gray-900"
+              >
+                {templates.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} ({t.output_format.toUpperCase()})
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Instruksi / Catatan untuk AI</label>
               <textarea
                 rows={2}
                 value={instructions}
                 onChange={(e) => setInstructions(e.target.value)}
-                className="w-full px-3 py-2 border rounded-lg text-sm"
+                className="w-full px-3 py-2 border rounded-lg text-sm text-gray-900"
                 placeholder="Misal: Buat ringkasan profesional, fokus pada angka penjualan Q3."
               />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Upload Data Mentah (CSV / JSON / Excel)</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Upload Data Mentah (CSV / XLSX / TXT)</label>
                 <input
                   type="file"
                   onChange={(e) => setRawFile(e.target.files?.[0] || null)}
@@ -210,7 +243,7 @@ export default function Dashboard() {
                   type="text"
                   value={rawJson}
                   onChange={(e) => setRawJson(e.target.value)}
-                  className="w-full px-3 py-2 border rounded-lg text-sm font-mono text-xs"
+                  className="w-full px-3 py-2 border rounded-lg text-sm font-mono text-xs text-gray-900"
                   placeholder='{"items": [{"name": "A", "val": 100}]}'
                 />
               </div>
@@ -257,7 +290,7 @@ export default function Dashboard() {
                         type="text"
                         defaultValue={q.default || ''}
                         onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
-                        className="w-full px-2 py-1.5 border rounded text-xs bg-white"
+                        className="w-full px-2 py-1.5 border rounded text-xs bg-white text-gray-900"
                         placeholder="Jawaban Anda..."
                       />
                     </div>
