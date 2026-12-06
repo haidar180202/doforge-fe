@@ -19,6 +19,7 @@ export default function Dashboard() {
   const [currentJob, setCurrentJob] = useState<GenerationJob | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
 
   const loadTemplates = async () => {
     try {
@@ -115,6 +116,43 @@ export default function Dashboard() {
       setError(err.message || 'Gagal render dokumen');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDirectDownload = async () => {
+    if (!currentJob || !currentJob.job_id) return;
+    setDownloading(true);
+    setError(null);
+
+    try {
+      const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+      const token = localStorage.getItem('docforge_token');
+
+      const res = await fetch(`${API_BASE}/jobs/${currentJob.job_id}/download`, {
+        method: 'GET',
+        headers: {
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        }
+      });
+
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error?.message || 'Gagal mengunduh dokumen');
+      }
+
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = currentJob.output?.file_name || 'dokumen_hasil.xlsx';
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      a.remove();
+    } catch (err: any) {
+      setError(err.message || 'Gagal mendownload file');
+    } finally {
+      setDownloading(false);
     }
   };
 
@@ -319,14 +357,13 @@ export default function Dashboard() {
                       {currentJob.output.file_name} ({(currentJob.output.size_bytes / 1024).toFixed(1)} KB)
                     </p>
                   </div>
-                  <a
-                    href={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1'}/jobs/${currentJob.job_id}/download`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition"
+                  <button
+                    onClick={handleDirectDownload}
+                    disabled={downloading}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition shadow cursor-pointer disabled:opacity-50"
                   >
-                    Unduh Hasil
-                  </a>
+                    {downloading ? 'Mengunduh...' : 'Unduh Hasil'}
+                  </button>
                 </div>
               )}
             </div>
