@@ -7,20 +7,24 @@ function getToken(): string | null {
 
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const token = getToken();
-  const headers: Record<string, string> = { ...options.headers };
+  const headers = new Headers(options.headers || {});
 
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
+  if (token && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${token}`);
   }
 
-  if (options.body && !(options.body instanceof FormData)) {
-    headers['Content-Type'] = 'application/json';
-    options.body = JSON.stringify(options.body);
+  let body = options.body;
+  if (body && !(body instanceof FormData) && typeof body === 'object') {
+    if (!headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
+    body = JSON.stringify(body);
   }
 
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers,
+    body,
   });
 
   if (res.status === 204) {
@@ -37,6 +41,6 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   return data;
 }
 
-interface RequestOptions extends RequestInit {
+interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: any;
 }
